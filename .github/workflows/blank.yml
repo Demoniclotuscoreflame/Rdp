@@ -1,0 +1,50 @@
+name: Windows RDP via Tailscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup Tailscale
+      uses: tailscale/github-action@v2
+      with:
+        oauth-consumer-key: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+        oauth-consumer-secret: ${{ secrets.TS_OAUTH_CLIENT_SECRET }}
+        tags: tag:ci
+        args: --hostname=github-rdp-runner
+
+    - name: Set RDP Credentials
+      run: |
+        # Mengubah password user 'runneradmin' agar bisa kamu pakai login
+        net user runneradmin "P@ssw0rdRDP2024!@#"
+        # Mengaktifkan RDP
+        reg add "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+        # Buka Firewall RDP
+        netsh advfirewall firewall set rule group="remote desktop" new enable=Yes
+
+    - name: Print Connection Info
+      run: |
+        echo "=========================================="
+        echo "   INFORMASI LOGIN RDP KAMU"
+        echo "=========================================="
+        echo "1. Buka aplikasi Tailscale di HP/PC kamu (login akun yang sama)."
+        echo "2. Lihat IP device 'github-rdp-runner' (biasanya berawalan 100.x.x.x)."
+        echo "3. Buka aplikasi Remote Desktop di HP/PC kamu."
+        echo "4. Masukkan IP Tailscale tersebut."
+        echo "5. Username : runneradmin"
+        echo "6. Password : P@ssw0rdRDP2024!@#"
+        echo "=========================================="
+        echo "Sesi ini akan aktif maksimal 6 jam."
+        
+    - name: Keep Alive (6 Hours)
+      run: |
+        echo "RDP Berjalan. Jangan tutup proses ini jika ingin sesi tetap hidup."
+        # Loop untuk menjaga sesi tetap berjalan
+        Start-Sleep -s 21600
